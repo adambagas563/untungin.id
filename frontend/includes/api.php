@@ -17,7 +17,9 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_httponly', '1');
     ini_set('session.gc_maxlifetime', (string) $GLOBALS['CONFIG']['absolute_timeout']);
     // Awalan __Host- mengikat cookie ke host ini saja (wajib HTTPS, path "/").
-    session_name(($__https ? '__Host-' : '') . $GLOBALS['CONFIG']['session_name']);
+    // Beberapa shared hosting tidak mendukung __Host- prefix, gunakan nama biasa.
+    $__sname = $GLOBALS['CONFIG']['session_name'];
+    session_name($__sname);
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $__https, 'httponly' => true, 'samesite' => 'Lax']);
     session_start();
 }
