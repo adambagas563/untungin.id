@@ -7,7 +7,7 @@ defined('UNTUNGIN_APP') || exit;
  */
 $config = [
     'app_name'    => 'Untungin.id',
-    'api_base'    => getenv('UNTUNGIN_API_BASE') ?: 'http://127.0.0.1:8000/api',
+    'api_base'    => getenv('UNTUNGIN_API_BASE') ?: 'https://untunginid-production.up.railway.app/api',
     'api_timeout' => 20,
     'session_name'=> 'untungin_sid',
     'idle_timeout' => 3600,        // detik tanpa aktivitas sebelum sesi berakhir
