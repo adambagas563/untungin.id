@@ -1,0 +1,58 @@
+"""Titik masuk FastAPI. Jalankan:  uvicorn main:app --host 127.0.0.1 --port 8000"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.database import SessionLocal
+from app.middleware.errors import register_error_handlers, register_security_headers
+from app.models import User
+from app.routers import ai, auth, calculator, categories, dashboard, products, profile, reports, transactions
+from app.utils.security import hash_password
+from app.utils.response import ok
+
+logging.basicConfig(level=logging.INFO)
+settings = get_settings()
+
+
+def init_demo_account() -> None:
+    """seed.sql membuat akun demo dengan hash placeholder. Saat pertama dijalankan, isi hash sesungguhnya
+    dari DEMO_PASSWORD (hanya di luar mode production)."""
+    if settings.is_production:
+        return
+    with SessionLocal() as db:
+        user = db.scalars(select(User).where(User.email == "demo@untungin.id")).first()
+        if user and user.password_hash.startswith("PLACEHOLDER"):
+            user.password_hash = hash_password(settings.demo_password)
+            db.commit()
+            logging.getLogger("untungin").info("Akun demo siap: demo@untungin.id")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings.validate_for_runtime()
+    try:
+        init_demo_account()
+    except Exception:  # noqa: BLE001 - database mungkin belum diimpor
+        logging.getLogger("untungin").warning("Lewati inisialisasi akun demo (database belum siap?)", exc_info=True)
+    yield
+
+
+app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan,
+              docs_url=None if settings.is_production else "/docs", redoc_url=None, openapi_url=None if settings.is_production else "/openapi.json")
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False,
+                   allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+register_security_headers(app)
+register_error_handlers(app)
+
+for module in (auth, profile, dashboard, transactions, categories, products, calculator, reports, ai):
+    app.include_router(module.router)
+app.include_router(products.inventory_router)
+
+
+@app.get("/api/health", tags=["Sistem"])
+def health():
+    return ok({"status": "ok", "app": settings.app_name})

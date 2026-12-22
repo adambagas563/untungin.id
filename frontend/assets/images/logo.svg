@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" fill="none">
+  <!-- Ikon grafik batang -->
+  <rect x="2" y="26" width="8" height="16" rx="2.5" fill="#f59e0b"/>
+  <rect x="13" y="18" width="8" height="24" rx="2.5" fill="#f59e0b"/>
+  <rect x="24" y="10" width="8" height="32" rx="2.5" fill="#f59e0b"/>
+  <!-- Panah naik -->
+  <path d="M5 24 C9 18 14 13 20 8" stroke="#16a34a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M14 6 L22 6 L22 14" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- Daun -->
+  <ellipse cx="29" cy="6" rx="5" ry="4" fill="#16a34a" transform="rotate(-30 29 6)"/>
+
+  <!-- Teks "Untungin" — Inter Bold pakai foreignObject fallback ke system font -->
+  <text
+    x="44" y="30"
+    font-family="Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif"
+    font-weight="800"
+    font-size="23"
+    fill="#0d1f10"
+    letter-spacing="-0.6"
+  >Untungin</text>
+
+  <!-- ".id" hijau -->
+  <text
+    x="162" y="30"
+    font-family="Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif"
+    font-weight="800"
+    font-size="23"
+    fill="#16a34a"
+    letter-spacing="-0.4"
+  >.id</text>
+</svg>

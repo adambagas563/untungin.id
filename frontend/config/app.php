@@ -1,0 +1,21 @@
+<?php
+defined('UNTUNGIN_APP') || exit;
+/**
+ * Konfigurasi frontend. Nilai dapat diubah lewat environment variable server web
+ * atau dengan membuat config/app.local.php (diabaikan git) yang mengembalikan array override.
+ * Frontend TIDAK menyimpan kredensial database; semua data diambil dari API Python.
+ */
+$config = [
+    'app_name'    => 'Untungin.id',
+    'api_base'    => getenv('UNTUNGIN_API_BASE') ?: 'http://127.0.0.1:8000/api',
+    'api_timeout' => 20,
+    'session_name'=> 'untungin_sid',
+    'idle_timeout' => 3600,        // detik tanpa aktivitas sebelum sesi berakhir
+    'absolute_timeout' => 28800,   // masa berlaku maksimum satu sesi login
+    'trust_proxy_header' => false, // true HANYA jika PHP berada di belakang reverse proxy tepercaya (Nginx/Cloudflare)
+];
+$local = __DIR__ . '/app.local.php';
+if (is_file($local)) {
+    $config = array_replace($config, (array) require $local);
+}
+return $config;
