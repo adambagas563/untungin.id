@@ -7,9 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.database import SessionLocal
+from app.database import SessionLocal, engine
 from app.middleware.errors import register_error_handlers, register_security_headers
 from app.models import User
+import app.models  # noqa: F401 — pastikan semua model ter-import sebelum create_all
+from app.database import Base
 from app.routers import ai, auth, calculator, categories, dashboard, products, profile, reports, transactions
 from app.utils.security import hash_password
 from app.utils.response import ok
@@ -34,6 +36,12 @@ def init_demo_account() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     settings.validate_for_runtime()
+    # Buat tabel yang belum ada (aman dijalankan berulang; tidak menghapus data).
+    try:
+        Base.metadata.create_all(bind=engine)
+        logging.getLogger("untungin").info("Tabel database siap.")
+    except Exception:  # noqa: BLE001
+        logging.getLogger("untungin").warning("Gagal membuat tabel otomatis.", exc_info=True)
     try:
         init_demo_account()
     except Exception:  # noqa: BLE001 - database mungkin belum diimpor
@@ -55,4 +63,13 @@ app.include_router(products.inventory_router)
 
 @app.get("/api/health", tags=["Sistem"])
 def health():
-    return ok({"status": "ok", "app": settings.app_name})
+    from sqlalchemy import text
+    db_ok = False
+    db_error = None
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+        db_ok = True
+    except Exception as e:
+        db_error = str(e)
+    return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name, "db": db_ok, "db_error": db_error})
