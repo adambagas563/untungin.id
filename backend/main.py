@@ -68,8 +68,7 @@ def health():
 
 @app.get("/api/debug/email-config", tags=["Sistem"])
 def debug_email_config():
-    """Endpoint debug sementara — tampilkan konfigurasi email (tanpa password)."""
-    import re
+    """Endpoint debug sementara — tampilkan konfigurasi email (tanpa password) dan test kirim."""
     return ok({
         "smtp_host":    settings.smtp_host or "(kosong)",
         "smtp_port":    settings.smtp_port,
@@ -82,3 +81,16 @@ def debug_email_config():
         "app_env":      settings.app_env,
         "frontend_url": settings.frontend_url,
     })
+
+
+@app.post("/api/debug/test-email", tags=["Sistem"])
+def debug_test_email():
+    """Kirim email test ke smtp_user untuk verifikasi konfigurasi SMTP."""
+    from app.services.email_service import send_email
+    s = settings
+    result = send_email(
+        s.smtp_user or "test@example.com",
+        "Test Email Untungin.id",
+        "Ini adalah email test dari Untungin.id backend di Railway.",
+    )
+    return ok({"sent": result})
