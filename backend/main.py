@@ -86,11 +86,23 @@ def debug_email_config():
 @app.post("/api/debug/test-email", tags=["Sistem"])
 def debug_test_email():
     """Kirim email test ke smtp_user untuk verifikasi konfigurasi SMTP."""
+    import logging, io
     from app.services.email_service import send_email
+    # Tangkap log output
+    log_capture = io.StringIO()
+    handler = logging.StreamHandler(log_capture)
+    handler.setLevel(logging.DEBUG)
+    logger = logging.getLogger("untungin.email")
+    logger.addHandler(handler)
+    old_level = logger.level
+    logger.setLevel(logging.DEBUG)
+
     s = settings
     result = send_email(
         s.smtp_user or "test@example.com",
         "Test Email Untungin.id",
         "Ini adalah email test dari Untungin.id backend di Railway.",
     )
-    return ok({"sent": result})
+    logger.setLevel(old_level)
+    logger.removeHandler(handler)
+    return ok({"sent": result, "log": log_capture.getvalue(), "smtp_host": s.smtp_host, "smtp_user": s.smtp_user})
