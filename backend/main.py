@@ -76,9 +76,10 @@ def health():
         db_error = str(e)
     # Sensor password dari URL untuk debug
     db_url_safe = re.sub(r":[^@/]+@", ":***@", settings.database_url)
-    # Cek apakah MYSQL_PUBLIC_URL tersedia sebagai fallback
-    pub_url = os.environ.get("MYSQL_PUBLIC_URL", "")
-    pub_url_safe = re.sub(r":[^@/]+@", ":***@", pub_url) if pub_url else None
+    # Tampilkan semua env keys yang berhubungan MySQL/DB untuk debug
+    mysql_vars = {k: re.sub(r":[^@/]+@", ":***@", v) if "@" in v else ("***" if "password" in k.lower() or "secret" in k.lower() or "pass" in k.lower() else v)
+                  for k, v in os.environ.items()
+                  if any(x in k.upper() for x in ("MYSQL", "DATABASE", "DB_", "POSTGRES", "PG"))}
     return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name,
                "db": db_ok, "db_error": db_error,
-               "db_url": db_url_safe, "mysql_public_url": pub_url_safe})
+               "db_url": db_url_safe, "mysql_vars": mysql_vars})
