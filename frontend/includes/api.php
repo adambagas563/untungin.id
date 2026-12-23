@@ -21,6 +21,8 @@ if (session_status() === PHP_SESSION_NONE) {
     $__sname = $GLOBALS['CONFIG']['session_name'];
     session_name($__sname);
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $__https, 'httponly' => true, 'samesite' => 'Lax']);
+    // Simpan session di MySQL agar tidak hilang saat container Railway restart
+    require_once __DIR__ . '/session_db.php';
     session_start();
 }
 header('X-Content-Type-Options: nosniff');
