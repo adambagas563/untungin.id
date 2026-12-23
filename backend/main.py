@@ -64,3 +64,21 @@ app.include_router(products.inventory_router)
 @app.get("/api/health", tags=["Sistem"])
 def health():
     return ok({"status": "ok", "app": settings.app_name})
+
+
+@app.get("/api/debug/email-config", tags=["Sistem"])
+def debug_email_config():
+    """Endpoint debug sementara — tampilkan konfigurasi email (tanpa password)."""
+    import re
+    return ok({
+        "smtp_host":    settings.smtp_host or "(kosong)",
+        "smtp_port":    settings.smtp_port,
+        "smtp_user":    settings.smtp_user or "(kosong)",
+        "smtp_pass_set": bool(settings.smtp_password),
+        "smtp_from":    settings.smtp_from,
+        "smtp_starttls": settings.smtp_starttls,
+        "brevo_key_set": bool(settings.brevo_api_key and "GANTI" not in settings.brevo_api_key),
+        "brevo_sender": settings.brevo_sender_email,
+        "app_env":      settings.app_env,
+        "frontend_url": settings.frontend_url,
+    })
