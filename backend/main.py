@@ -63,16 +63,4 @@ app.include_router(products.inventory_router)
 
 @app.get("/api/health", tags=["Sistem"])
 def health():
-    import re
-    from sqlalchemy import text
-    db_ok = False
-    db_error = None
-    try:
-        with SessionLocal() as db:
-            db.execute(text("SELECT 1"))
-        db_ok = True
-    except Exception as e:
-        db_error = str(e)
-    db_url_safe = re.sub(r":[^@/]+@", ":***@", settings.clean_database_url)
-    return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name,
-               "db": db_ok, "db_error": db_error, "db_url": db_url_safe})
+    return ok({"status": "ok", "app": settings.app_name})
