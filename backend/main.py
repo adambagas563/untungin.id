@@ -64,6 +64,7 @@ app.include_router(products.inventory_router)
 @app.get("/api/health", tags=["Sistem"])
 def health():
     from sqlalchemy import text
+    import re
     db_ok = False
     db_error = None
     try:
@@ -72,4 +73,6 @@ def health():
         db_ok = True
     except Exception as e:
         db_error = str(e)
-    return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name, "db": db_ok, "db_error": db_error})
+    # Sensor password dari URL untuk debug
+    db_url_safe = re.sub(r":[^@/]+@", ":***@", settings.database_url)
+    return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name, "db": db_ok, "db_error": db_error, "db_url": db_url_safe})
