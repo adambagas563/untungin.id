@@ -75,11 +75,14 @@ def health():
     except Exception as e:
         db_error = str(e)
     # Sensor password dari URL untuk debug
-    db_url_safe = re.sub(r":[^@/]+@", ":***@", settings.database_url)
+    raw_url = settings.database_url
+    db_url_safe = re.sub(r":[^@/]+@", ":***@", raw_url)
+    # Tampilkan karakter-karakter di URL untuk debug spasi/newline
+    url_chars = [f"{i}:{repr(c)}" for i, c in enumerate(raw_url) if not c.isalnum() and c not in ":/+@-.?=_"]
     # Tampilkan semua env keys yang berhubungan MySQL/DB untuk debug
     mysql_vars = {k: re.sub(r":[^@/]+@", ":***@", v) if "@" in v else ("***" if "password" in k.lower() or "secret" in k.lower() or "pass" in k.lower() else v)
                   for k, v in os.environ.items()
                   if any(x in k.upper() for x in ("MYSQL", "DATABASE", "DB_", "POSTGRES", "PG"))}
     return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name,
                "db": db_ok, "db_error": db_error,
-               "db_url": db_url_safe, "mysql_vars": mysql_vars})
+               "db_url": db_url_safe, "url_special_chars": url_chars, "mysql_vars": mysql_vars})
