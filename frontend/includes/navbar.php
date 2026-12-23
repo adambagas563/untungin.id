@@ -1,6 +1,9 @@
 <?php defined('UNTUNGIN_APP') || exit; ?>
 <div class="mobile-top">
-  <a href="dashboard.php"><img src="assets/images/logo.svg" alt="Untungin.id"></a>
+  <a href="dashboard.php">
+    <img class="logo-dark-hide" src="assets/images/logo.svg" alt="Untungin.id">
+    <img class="logo-dark-show" src="assets/images/logo-light.svg" alt="Untungin.id">
+  </a>
   <div style="display:flex;align-items:center;gap:8px">
     <?php
     /* Badge stok habis/menipis — gunakan cache dari sidebar.php jika sudah ada */

@@ -49,6 +49,9 @@ img{max-width:100%}
 .app{display:grid;grid-template-columns:215px 1fr;min-height:100vh}
 .sidebar{background:var(--sidebar-bg);border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto;transition:background var(--transition),border-color var(--transition)}
 .sidebar .logo img{height:36px;display:block;transition:opacity var(--transition);image-rendering:auto}
+.logo-dark-show{display:none}
+[data-theme="dark"] .logo-dark-hide{display:none}
+[data-theme="dark"] .logo-dark-show{display:block}
 .biz-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card-bg);transition:background var(--transition),border-color var(--transition)}
 .eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .biz-box strong{display:block;font-size:14px;margin-top:2px}

@@ -23,7 +23,10 @@ if (!isset($_SESSION['stok_badge']) || $__now - ($_SESSION['stok_badge_at'] ?? 0
 $__badge = (int) $_SESSION['stok_badge'];
 ?>
 <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
-  <a class="logo" href="dashboard.php" aria-label="Untungin.id"><img src="assets/images/logo.svg" alt="Untungin.id"></a>
+  <a class="logo" href="dashboard.php" aria-label="Untungin.id">
+    <img class="logo-dark-hide" src="assets/images/logo.svg" alt="Untungin.id">
+    <img class="logo-dark-show" src="assets/images/logo-light.svg" alt="Untungin.id">
+  </a>
   <div class="biz-box"><div class="eyebrow">Usaha aktif</div><strong><?= e($biz['name'] ?? '') ?></strong></div>
   <div class="nav-label">Ruang kerja</div>
   <nav class="nav">
