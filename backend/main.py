@@ -63,8 +63,9 @@ app.include_router(products.inventory_router)
 
 @app.get("/api/health", tags=["Sistem"])
 def health():
-    from sqlalchemy import text
+    import os
     import re
+    from sqlalchemy import text
     db_ok = False
     db_error = None
     try:
@@ -75,4 +76,9 @@ def health():
         db_error = str(e)
     # Sensor password dari URL untuk debug
     db_url_safe = re.sub(r":[^@/]+@", ":***@", settings.database_url)
-    return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name, "db": db_ok, "db_error": db_error, "db_url": db_url_safe})
+    # Cek apakah MYSQL_PUBLIC_URL tersedia sebagai fallback
+    pub_url = os.environ.get("MYSQL_PUBLIC_URL", "")
+    pub_url_safe = re.sub(r":[^@/]+@", ":***@", pub_url) if pub_url else None
+    return ok({"status": "ok" if db_ok else "degraded", "app": settings.app_name,
+               "db": db_ok, "db_error": db_error,
+               "db_url": db_url_safe, "mysql_public_url": pub_url_safe})

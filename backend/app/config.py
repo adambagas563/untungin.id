@@ -1,4 +1,5 @@
 """Konfigurasi aplikasi. Semua rahasia dibaca dari file .env / environment."""
+import os
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -6,12 +7,44 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEFAULT_JWT_SECRET = "GANTI_DENGAN_RAHASIA_ACAK_MINIMAL_32_KARAKTER"
 
 
+def _make_pymysql_url(url: str) -> str:
+    """Pastikan URL MySQL memakai driver pymysql."""
+    if url.startswith("mysql://"):
+        return url.replace("mysql://", "mysql+pymysql://", 1)
+    return url
+
+
+def _resolve_database_url() -> str:
+    """Cari DATABASE_URL dari environment.
+    Railway inject beberapa variable; prioritaskan private URL, fallback ke public URL.
+    Nilai dari .env akan di-override oleh pydantic-settings saat field database_url dibaca,
+    tapi fungsi ini dipanggil untuk menyiapkan default yang sudah benar saat startup.
+    """
+    for key in ("DATABASE_URL", "MYSQL_PRIVATE_URL", "MYSQL_URL"):
+        val = os.environ.get(key, "").strip()
+        if val and val not in ("mysql://", "mysql+pymysql://"):
+            return _make_pymysql_url(val)
+    # Railway individual variables
+    host = os.environ.get("MYSQLHOST", "").strip()
+    user = os.environ.get("MYSQLUSER", "").strip()
+    password = os.environ.get("MYSQLPASSWORD", "").strip()
+    database = os.environ.get("MYSQLDATABASE", "").strip()
+    port = os.environ.get("MYSQLPORT", "3306").strip()
+    if host and user and database:
+        return f"mysql+pymysql://{user}:{password}@{host}:{port}/{database}?charset=utf8mb4"
+    # Fallback ke public URL kalau private tidak tersedia
+    pub = os.environ.get("MYSQL_PUBLIC_URL", "").strip()
+    if pub:
+        return _make_pymysql_url(pub)
+    return "mysql+pymysql://root:@127.0.0.1:3306/untungin_db?charset=utf8mb4"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Untungin.id API"
     app_env: str = "production"  # aman secara bawaan; set "development" hanya di komputer lokal
-    database_url: str = "mysql+pymysql://untungin:password@127.0.0.1:3306/untungin_db?charset=utf8mb4"
+    database_url: str = _resolve_database_url()
 
     jwt_secret: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
