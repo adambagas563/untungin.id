@@ -13,10 +13,12 @@ class Base(DeclarativeBase):
 
 
 _settings = get_settings()
-_connect_args = {"check_same_thread": False} if _settings.database_url.startswith("sqlite") else {}
-_extra = {"poolclass": StaticPool} if _settings.database_url in ("sqlite://", "sqlite:///:memory:") else {}
+# Gunakan clean_database_url untuk menghapus spasi/newline yang mungkin masuk via Railway env var
+_database_url = _settings.clean_database_url
+_connect_args = {"check_same_thread": False} if _database_url.startswith("sqlite") else {}
+_extra = {"poolclass": StaticPool} if _database_url in ("sqlite://", "sqlite:///:memory:") else {}
 engine = create_engine(
-    _settings.database_url,
+    _database_url,
     pool_pre_ping=True,
     connect_args=_connect_args,
     **_extra,

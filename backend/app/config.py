@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     app_env: str = "production"  # aman secara bawaan; set "development" hanya di komputer lokal
     database_url: str = _resolve_database_url()
 
+    @property
+    def clean_database_url(self) -> str:
+        """Hapus spasi/newline yang mungkin masuk saat copy-paste di Railway dashboard."""
+        return "".join(self.database_url.split())
+
     jwt_secret: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 480
