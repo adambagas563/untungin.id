@@ -124,11 +124,13 @@ function render_flashes(): void {
 }
 function csrf_token(): string {
     // HMAC stateless — tidak butuh session, aman meski container restart.
-    // Format: ts.hmac  (ts = unix timestamp, hmac = sha256(secret + session_id + ts))
-    $ts     = (string) time();
-    $sid    = session_id() ?: bin2hex(random_bytes(8));
-    $secret = $GLOBALS['CONFIG']['csrf_secret'] ?? 'untungin-csrf-fallback';
-    $mac    = hash_hmac('sha256', $sid . '|' . $ts, $secret);
+    // Binding ke nilai cookie session (dikirim oleh browser), bukan ke session_id() PHP.
+    // Format: ts.hmac  (ts = unix timestamp, hmac = sha256(secret + cookie_val + ts))
+    $ts      = (string) time();
+    $sname   = session_name();
+    $cookval = $_COOKIE[$sname] ?? session_id() ?: bin2hex(random_bytes(8));
+    $secret  = $GLOBALS['CONFIG']['csrf_secret'] ?? 'untungin-csrf-fallback';
+    $mac     = hash_hmac('sha256', $cookval . '|' . $ts, $secret);
     return $ts . '.' . $mac;
 }
 function csrf_field(): string { return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">'; }
@@ -141,9 +143,11 @@ function csrf_verify(): void {
     if (!ctype_digit($ts) || abs(time() - (int)$ts) > 14400) {
         http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.');
     }
-    $sid    = session_id() ?: '';
-    $secret = $GLOBALS['CONFIG']['csrf_secret'] ?? 'untungin-csrf-fallback';
-    $expect = hash_hmac('sha256', $sid . '|' . $ts, $secret);
+    $sname   = session_name();
+    $cookval = $_COOKIE[$sname] ?? '';
+    if ($cookval === '') { http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
+    $secret  = $GLOBALS['CONFIG']['csrf_secret'] ?? 'untungin-csrf-fallback';
+    $expect  = hash_hmac('sha256', $cookval . '|' . $ts, $secret);
     if (!hash_equals($expect, $mac)) { http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
 }
 function is_post(): bool { return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'; }
