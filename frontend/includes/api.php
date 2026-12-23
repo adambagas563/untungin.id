@@ -21,8 +21,6 @@ if (session_status() === PHP_SESSION_NONE) {
     $__sname = $GLOBALS['CONFIG']['session_name'];
     session_name($__sname);
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $__https, 'httponly' => true, 'samesite' => 'Lax']);
-    // Simpan session di MySQL agar tidak hilang saat container Railway restart
-    require_once __DIR__ . '/session_db.php';
     session_start();
 }
 header('X-Content-Type-Options: nosniff');
@@ -125,13 +123,28 @@ function render_flashes(): void {
     }
 }
 function csrf_token(): string {
-    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
-    return $_SESSION['csrf'];
+    // HMAC stateless — tidak butuh session, aman meski container restart.
+    // Format: ts.hmac  (ts = unix timestamp, hmac = sha256(secret + session_id + ts))
+    $ts     = (string) time();
+    $sid    = session_id() ?: bin2hex(random_bytes(8));
+    $secret = $GLOBALS['CONFIG']['csrf_secret'] ?? 'untungin-csrf-fallback';
+    $mac    = hash_hmac('sha256', $sid . '|' . $ts, $secret);
+    return $ts . '.' . $mac;
 }
 function csrf_field(): string { return '<input type="hidden" name="csrf" value="' . e(csrf_token()) . '">'; }
 function csrf_verify(): void {
-    $ok = isset($_POST['csrf'], $_SESSION['csrf']) && hash_equals($_SESSION['csrf'], (string) $_POST['csrf']);
-    if (!$ok) { http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
+    $token  = (string) ($_POST['csrf'] ?? '');
+    $parts  = explode('.', $token, 2);
+    if (count($parts) !== 2) { http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
+    [$ts, $mac] = $parts;
+    // Token berlaku 4 jam
+    if (!ctype_digit($ts) || abs(time() - (int)$ts) > 14400) {
+        http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.');
+    }
+    $sid    = session_id() ?: '';
+    $secret = $GLOBALS['CONFIG']['csrf_secret'] ?? 'untungin-csrf-fallback';
+    $expect = hash_hmac('sha256', $sid . '|' . $ts, $secret);
+    if (!hash_equals($expect, $mac)) { http_response_code(419); exit('Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.'); }
 }
 function is_post(): bool { return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'; }
 

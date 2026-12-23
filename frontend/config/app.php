@@ -13,6 +13,8 @@ $config = [
     'idle_timeout' => 3600,        // detik tanpa aktivitas sebelum sesi berakhir
     'absolute_timeout' => 28800,   // masa berlaku maksimum satu sesi login
     'trust_proxy_header' => false, // true HANYA jika PHP berada di belakang reverse proxy tepercaya (Nginx/Cloudflare)
+    // Secret untuk CSRF HMAC — override via env var UNTUNGIN_CSRF_SECRET di Railway
+    'csrf_secret' => getenv('UNTUNGIN_CSRF_SECRET') ?: 'untungin-csrf-default-secret-railway-2024',
 ];
 $local = __DIR__ . '/app.local.php';
 if (is_file($local)) {
